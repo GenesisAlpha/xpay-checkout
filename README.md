@@ -672,3 +672,5 @@ Propriedade da **NexFlowX Hub**. Todos os direitos reservados.
 `bun test tests/checkout-session.test.ts` valida a lista de métodos, a normalização do tema, a autoridade do estado da sessão, ações de pagamento e a origem dos eventos do iframe. Para validar as rotas no navegador, use uma sessão de teste ou uma API local sintética em `NEXT_PUBLIC_API_URL`. Confira o fluxo hospedado e incorporado com opções oferecidas pela API, uma sessão sem métodos e a transição para sucesso após confirmação da sessão.
 
 Consulte a [arquitetura do checkout](docs/CHECKOUT-ARCHITECTURE.md) para sessão, métodos, webhook e integração.
+
+O [QA visual do checkout Gold](docs/VISUAL-QA.md) reúne capturas do fluxo hospedado e incorporado, com dados sintéticos.

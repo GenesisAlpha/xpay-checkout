@@ -60,3 +60,4 @@ server.log
 
 # Skills directory
 /skills/
+/test-results/
