@@ -27,6 +27,7 @@ import { LanguageSelector } from "@/components/checkout/LanguageSelector";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { getSession, initiatePayment } from "@/lib/api-client";
 import { usePolling } from "@/hooks/use-polling";
+import { useCheckoutMessages } from "@/hooks/use-checkout-messages";
 import type {
   ApiPaymentMethod,
   CheckoutData,
@@ -42,25 +43,6 @@ import {
   isPixCheckoutData,
   isStripeCheckoutData,
 } from "@/types/checkout";
-
-function safeTargetOrigin(value: string | null): string {
-  if (!value) return "*";
-  try {
-    return new URL(value).origin;
-  } catch {
-    return "*";
-  }
-}
-
-function postParent(
-  status: "SUCCESS" | "CLOSED" | "CANCELLED",
-  targetOrigin: string
-) {
-  if (typeof window !== "undefined" && window.parent !== window) {
-    window.parent.postMessage({ type: "XPAY_STATUS", status }, targetOrigin);
-    window.parent.postMessage({ type: "XPAYMENTS_STATUS", status }, targetOrigin);
-  }
-}
 
 function CheckoutSkeleton() {
   return (
@@ -107,7 +89,7 @@ function CheckoutSkeleton() {
 function CheckoutPageInner() {
   const { t } = useI18n();
   const { setTheme } = useTheme();
-  const params = useParams<{ sessionId: string }>();
+  const { sessionId } = useParams<{ sessionId: string }>();
   const searchParams = useSearchParams();
 
   const embedded = searchParams.get("embedded") === "1";
@@ -115,10 +97,7 @@ function CheckoutPageInner() {
     searchParams.get("return") === "1" ||
     searchParams.get("status") === "success" ||
     Boolean(searchParams.get("payment_intent"));
-  const parentOrigin = useMemo(
-    () => safeTargetOrigin(searchParams.get("parent_origin")),
-    [searchParams]
-  );
+  const requestedParentOrigin = searchParams.get("parent_origin");
 
   const [step, setStep] = useState<CheckoutStep>("loading");
   const [session, setSession] = useState<CheckoutSession | null>(null);
@@ -135,7 +114,7 @@ function CheckoutPageInner() {
   const [initiateResult, setInitiateResult] = useState<NormalisedInitiateResult | null>(null);
   const [phoneSubmitted, setPhoneSubmitted] = useState(false);
 
-  const successNotified = useRef(false);
+  const notifyClosed = useCheckoutMessages(session, step, requestedParentOrigin);
   const inFlightRef = useRef(false);
   const attemptCounterRef = useRef(1);
 
@@ -149,7 +128,6 @@ function CheckoutPageInner() {
     let active = true;
 
     async function load() {
-      const sessionId = params?.sessionId;
       if (!sessionId) return;
 
       try {
@@ -157,7 +135,7 @@ function CheckoutPageInner() {
         if (!active) return;
 
         setSession(data);
-        const status = String(data.metadata?.checkoutStatus ?? "pending").toLowerCase();
+        const status = data.status;
 
         if (["paid", "completed", "succeeded"].includes(status)) {
           setStep("success");
@@ -201,15 +179,11 @@ function CheckoutPageInner() {
     return () => {
       active = false;
     };
-  }, [params?.sessionId, returnedFromProvider, t]);
+  }, [sessionId, returnedFromProvider, t]);
 
   const handlePollingSuccess = useCallback(() => {
     setStep("success");
-    if (!successNotified.current) {
-      successNotified.current = true;
-      postParent("SUCCESS", parentOrigin);
-    }
-  }, [parentOrigin]);
+  }, []);
 
   const handlePollingExpired = useCallback(() => {
     setStep("expired");
@@ -217,17 +191,16 @@ function CheckoutPageInner() {
 
   const handlePollingCancelled = useCallback(() => {
     setStep("cancelled");
-    postParent("CANCELLED", parentOrigin);
-  }, [parentOrigin]);
+  }, []);
 
   const selectedCode = selectedMethod?.code?.toLowerCase().replace(/-/g, "_") || "";
   const pollingEnabled =
     step === "awaiting" ||
     step === "processing" ||
-    ((selectedCode === "multibanco" || selectedCode === "pix") && Boolean(initiateResult));
+    (step === "checkout" && (selectedCode === "multibanco" || selectedCode === "pix") && Boolean(initiateResult));
 
   usePolling({
-    sessionId: params?.sessionId || "",
+    sessionId: sessionId || "",
     enabled: pollingEnabled,
     interval: 3000,
     maxAttempts: 200,
@@ -236,8 +209,8 @@ function CheckoutPageInner() {
     onCancelled: handlePollingCancelled,
     onError: (message) => {
       if (message === "Polling timeout") {
-        setInitiateError("Tempo limite de confirmação excedido. Atualize a página ou tente novamente.");
-        setStep("checkout");
+        setError("Tempo limite de confirmação excedido. Atualize a página para consultar o estado do pagamento.");
+        setStep("error");
         return;
       }
       if (message.startsWith("Declined: ")) {
@@ -264,29 +237,28 @@ function CheckoutPageInner() {
   );
 
   const checkoutReturnUrl = useMemo(() => {
-    if (typeof window === "undefined" || !params?.sessionId) return undefined;
-    const url = new URL(`/pay/${params.sessionId}`, window.location.origin);
+    if (typeof window === "undefined" || !sessionId) return undefined;
+    const url = new URL(`/pay/${sessionId}`, window.location.origin);
     url.searchParams.set("return", "1");
     if (embedded) url.searchParams.set("embedded", "1");
-    const requestedParentOrigin = searchParams.get("parent_origin");
     if (requestedParentOrigin) url.searchParams.set("parent_origin", requestedParentOrigin);
     return url.toString();
-  }, [embedded, params?.sessionId, searchParams]);
+  }, [embedded, sessionId, requestedParentOrigin]);
 
   const doInitiate = useCallback(
     async (methodCode: string, phone?: string) => {
-      if (!session || !params.sessionId || inFlightRef.current) return;
+      if (!session || !sessionId || inFlightRef.current) return;
 
       inFlightRef.current = true;
       setInitiating(true);
       setInitiateError(null);
 
       const normalizedCode = methodCode.toLowerCase().replace(/-/g, "_");
-      const idempotencyKey = `xpay_chk_${params.sessionId}_${normalizedCode}_a${attemptCounterRef.current}`;
+      const idempotencyKey = `xpay_chk_${sessionId}_${normalizedCode}_a${attemptCounterRef.current}`;
 
       try {
         const result = await initiatePayment({
-          sessionId: params.sessionId,
+          sessionId,
           paymentMethod: methodCode,
           returnUrl: checkoutReturnUrl,
           idempotencyKey,
@@ -314,7 +286,7 @@ function CheckoutPageInner() {
         setInitiating(false);
       }
     },
-    [checkoutReturnUrl, customerData, params.sessionId, session, t]
+    [checkoutReturnUrl, customerData, sessionId, session, t]
   );
 
   const handleSelectMethod = useCallback(
@@ -348,6 +320,10 @@ function CheckoutPageInner() {
     setStep("checkout");
   }, []);
 
+  const closeVoucher = useCallback(() => {
+    if (!notifyClosed()) setStep("processing");
+  }, [notifyClosed]);
+
   if (step === "loading") return <CheckoutSkeleton />;
 
   const brandColor = session?.primaryColor || "#059669";
@@ -378,7 +354,7 @@ function CheckoutPageInner() {
           session={session}
           brandColor={brandColor}
           embedded={embedded}
-          onClose={() => postParent("CLOSED", parentOrigin)}
+          onClose={notifyClosed}
         />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="w-full max-w-md rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
@@ -391,14 +367,13 @@ function CheckoutPageInner() {
   }
 
   if (step === "success") {
-    const merchantReturnUrl = session.returnUrl || session.metadata?.returnUrl || undefined;
     return (
       <CheckoutFrame embedded={embedded}>
         <CheckoutHeader
           session={session}
           brandColor={brandColor}
           embedded={embedded}
-          onClose={() => postParent("CLOSED", parentOrigin)}
+          onClose={notifyClosed}
         />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="w-full max-w-md rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
@@ -406,8 +381,9 @@ function CheckoutPageInner() {
               step="success"
               brandColor={brandColor}
               storeName={session.storeName}
-              returnUrl={merchantReturnUrl}
+              returnUrl={session.returnUrl}
               autoReturnSeconds={session.autoReturnSeconds}
+              onClose={notifyClosed}
             />
           </div>
         </main>
@@ -423,7 +399,7 @@ function CheckoutPageInner() {
           session={session}
           brandColor={brandColor}
           embedded={embedded}
-          onClose={() => postParent("CLOSED", parentOrigin)}
+          onClose={notifyClosed}
         />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="w-full max-w-md rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
@@ -547,7 +523,7 @@ function CheckoutPageInner() {
               returnUrl={checkoutReturnUrl || window.location.href}
               brandColor={brandColor}
               amount={amountText}
-              onConfirmedSuccess={handlePollingSuccess}
+              onConfirmedSuccess={() => setStep("processing")}
             />
           </motion.div>
         )}
@@ -581,7 +557,7 @@ function CheckoutPageInner() {
               session={session}
               brandColor={brandColor}
               variant="multibanco"
-              onClose={handleReset}
+              onClose={closeVoucher}
             />
           </motion.div>
         )}
@@ -595,7 +571,7 @@ function CheckoutPageInner() {
         session={session}
         brandColor={brandColor}
         embedded={embedded}
-        onClose={() => postParent("CLOSED", parentOrigin)}
+        onClose={notifyClosed}
       />
 
       <main className={`flex-1 px-4 sm:px-6 ${embedded ? "py-4 sm:py-5" : "py-6 sm:py-10"}`}>

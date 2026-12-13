@@ -413,7 +413,8 @@ Section Card:
 3. Backend devolve `clientSecret` + `publicKey`
 4. Renderiza **Stripe Payment Element** (dinâmico, `layout: "accordion"`)
 5. Stripe appearance adapta-se ao tema (light/dark) e à `primaryColor` do merchant
-6. Após confirmação, Stripe redireciona para `?status=success`
+6. Quando o método exige redirecionamento, Stripe volta à sessão com `?return=1`
+7. O checkout consulta a sessão até a API confirmar o resultado
 
 ### MB WAY / Bizum (Phone-based)
 1. Utilizador clica no método na Payment Wall
@@ -471,19 +472,21 @@ useEffect(() => {
 
 ## Comunicação PostMessage (Iframe)
 
-Quando o checkout é embutido via iframe, comunica o status ao parent window:
+O checkout envia os eventos `XPAY_STATUS` e `XPAYMENTS_STATUS` à origem exata do parent. Ao criar a sessão via API autenticada, configure `metadata.allowedOrigin`, por exemplo `https://merchant.example`. Se o iframe informar `parent_origin`, os dois valores devem coincidir. Para sessões antigas sem `metadata.allowedOrigin`, o checkout usa a origem do parent informada pelo navegador quando disponível.
 
 ```typescript
-window.parent.postMessage({ type: "XPAYMENTS_STATUS", status: "SUCCESS" }, "*");
-window.parent.postMessage({ type: "XPAYMENTS_STATUS", status: "CLOSED" }, "*");
-window.parent.postMessage({ type: "XPAYMENTS_STATUS", status: "CANCELLED" }, "*");
+window.addEventListener("message", (event) => {
+  if (event.origin !== "https://checkout.xpay.expert" || event.source !== checkoutIframe.contentWindow) return;
+  if (event.data?.type !== "XPAY_STATUS") return;
+  // Atualize a interface. Confirme o pedido no servidor via API ou webhook.
+});
 ```
 
 | Status | Quando é enviado |
 |--------|-----------------|
-| `SUCCESS` | Pagamento confirmado (após `?status=success`) |
+| `SUCCESS` | A API confirma que a sessão foi paga |
 | `CLOSED` | Utilizador clica no botão de fechar (X) |
-| `CANCELLED` | Pagamento cancelado pelo utilizador |
+| `CANCELLED` | A API informa que a sessão foi cancelada |
 
 ---
 
@@ -587,7 +590,7 @@ bun run dev
 O `CardPayment` funciona em duas camadas:
 
 1. **Dynamic Key Loading** — Carrega `loadStripe(response.publicKey)` com a chave pública recebida do backend (V3). Não há chave hard-coded no frontend.
-2. **Inner Form** — Usa `useStripe()` + `<PaymentElement layout="accordion" />`, chama `stripe.confirmPayment()` com `return_url` que aponta para `?status=success`
+2. **Inner Form** — Usa `useStripe()` + `<PaymentElement layout="accordion" />` e chama `stripe.confirmPayment()` com `return_url` que aponta para a sessão com `?return=1`.
 
 ### Appearance
 
@@ -660,7 +663,7 @@ Configuração profissional de metadata em `layout.tsx`:
 
 - `amount` é um valor decimal exato (ex: `150.00`). A função `formatCurrency()` formata com `Intl.NumberFormat("pt-BR", ...)` sem divisão por centavos.
 - O branding é aplicado via **inline styles** para suportar qualquer cor hex sem compilação CSS.
-- O `return_url` do `stripe.confirmPayment()` aponta para a própria página com `?status=success`.
+- A tela de sucesso depende do estado da sessão devolvido pela API.
 - O Payment Wall é **desativado** até que o formulário do cliente (Block B) tenha `name` e `email` válidos.
 - A validação do cliente usa `useMemo` para computação pura de erros e `useEffect` para notificar o parent via callback.
 - O i18n usa `FALLBACK_CONTEXT` para evitar crashes quando `useI18n()` é chamado fora do `I18nProvider`.

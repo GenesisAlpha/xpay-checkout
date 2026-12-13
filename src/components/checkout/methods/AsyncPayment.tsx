@@ -25,13 +25,6 @@ import type {
 import { formatCurrency, getPixCode, isQrCodeImage } from "@/types/checkout";
 import { useI18n } from "@/lib/i18n";
 
-function notifyParent(status: "SUCCESS" | "CLOSED" | "CANCELLED") {
-  if (typeof window !== "undefined" && window.parent !== window) {
-    window.parent.postMessage({ type: "XPAY_STATUS", status }, "*");
-    window.parent.postMessage({ type: "XPAYMENTS_STATUS", status }, "*");
-  }
-}
-
 function useCopyToClipboard() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -320,11 +313,6 @@ function MultibancoDisplay({
   const currency = data.currency || session.currency || "EUR";
   const formattedExpiry = formatExpiryDate(data.expiresAt ?? session.expiresAt);
 
-  const handleClose = useCallback(() => {
-    notifyParent("CLOSED");
-    onClose();
-  }, [onClose]);
-
   const rows = [
     {
       key: "entity",
@@ -434,7 +422,7 @@ function MultibancoDisplay({
           type="button"
           variant="outline"
           className="flex-1 h-10 text-xs font-medium gap-1.5 rounded-lg border-slate-200 dark:border-zinc-700"
-          onClick={handleClose}
+          onClick={onClose}
         >
           <X className="h-3.5 w-3.5" />
           {t("multibanco.close")}

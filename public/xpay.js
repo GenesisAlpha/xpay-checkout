@@ -96,7 +96,7 @@
     document.body.appendChild(overlay);
 
     function onMessage(event) {
-      if (event.origin !== CHECKOUT_ORIGIN) return;
+      if (event.origin !== CHECKOUT_ORIGIN || event.source !== iframe.contentWindow) return;
       var data = event.data || {};
       if (data.type !== "XPAY_STATUS" && data.type !== "XPAYMENTS_STATUS") return;
       if (["SUCCESS", "CLOSED", "CANCELLED"].indexOf(data.status) === -1) return;

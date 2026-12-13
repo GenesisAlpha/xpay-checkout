@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
-      - run: bun install
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun test tests/checkout-session.test.ts
       - run: bun run build

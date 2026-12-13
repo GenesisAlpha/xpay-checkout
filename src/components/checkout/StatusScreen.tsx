@@ -14,13 +14,6 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import type { CheckoutStep } from "@/types/checkout";
 
-function notifyParent(status: "SUCCESS" | "CLOSED" | "CANCELLED") {
-  if (typeof window !== "undefined" && window.parent !== window) {
-    window.parent.postMessage({ type: "XPAY_STATUS", status }, "*");
-    window.parent.postMessage({ type: "XPAYMENTS_STATUS", status }, "*");
-  }
-}
-
 const fadeSlideUp = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
@@ -197,20 +190,18 @@ function SuccessScreenContent({
   brandColor,
   returnUrl,
   autoReturnSeconds = 5,
+  onClose,
 }: {
   storeName: string;
   brandColor: string;
   returnUrl?: string;
   autoReturnSeconds?: number;
+  onClose?: () => boolean;
 }) {
   const { t } = useI18n();
   const initialSeconds = Math.max(2, Math.min(30, autoReturnSeconds));
   const [countdown, setCountdown] = useState(initialSeconds);
   const accent = brandColor && brandColor !== "#111111" ? brandColor : "#059669";
-
-  useEffect(() => {
-    notifyParent("SUCCESS");
-  }, []);
 
   useEffect(() => {
     if (!returnUrl) return;
@@ -223,7 +214,7 @@ function SuccessScreenContent({
   }, [countdown, returnUrl]);
 
   const handleClose = useCallback(() => {
-    notifyParent("CLOSED");
+    if (onClose?.()) return;
     if (returnUrl) {
       window.location.href = returnUrl;
     } else {
@@ -231,7 +222,7 @@ function SuccessScreenContent({
         window.close();
       } catch {}
     }
-  }, [returnUrl]);
+  }, [onClose, returnUrl]);
 
   const progressPct = ((initialSeconds - countdown) / initialSeconds) * 100;
 
@@ -296,6 +287,7 @@ interface StatusScreenProps {
   autoReturnSeconds?: number;
   errorMessage?: string | null;
   onRetry?: () => void;
+  onClose?: () => boolean;
 }
 
 export function StatusScreen({
@@ -306,6 +298,7 @@ export function StatusScreen({
   autoReturnSeconds,
   errorMessage,
   onRetry,
+  onClose,
 }: StatusScreenProps) {
   return (
     <AnimatePresence mode="wait">
@@ -353,6 +346,7 @@ export function StatusScreen({
             brandColor={brandColor}
             returnUrl={returnUrl}
             autoReturnSeconds={autoReturnSeconds}
+            onClose={onClose}
           />
         </motion.div>
       )}

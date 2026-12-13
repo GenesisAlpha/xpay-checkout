@@ -34,6 +34,19 @@ function optionalString(value: unknown): string | undefined {
   return trimmed && trimmed !== "null" ? trimmed : undefined;
 }
 
+function optionalWebUrl(value: unknown): string | undefined {
+  const text = optionalString(value);
+  if (!text) return undefined;
+  try {
+    const url = new URL(text);
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function optionalNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === "") return undefined;
   const parsed = typeof value === "number" ? value : Number(value);
@@ -80,9 +93,9 @@ function extractMultibancoDetails(
   }
 
   const hostedVoucherUrl =
-    optionalString(details.hosted_voucher_url) ??
-    optionalString(details.hostedVoucherUrl) ??
-    optionalString(obj.hostedVoucherUrl);
+    optionalWebUrl(details.hosted_voucher_url) ??
+    optionalWebUrl(details.hostedVoucherUrl) ??
+    optionalWebUrl(obj.hostedVoucherUrl);
 
   const amount = optionalNumber(details.amount) ?? optionalNumber(obj.amount) ?? fallbackAmount ?? 0;
 
@@ -136,9 +149,6 @@ function normalizeSession(
     ...rawMetadata,
     ...(customerName ? { customerName } : {}),
     ...(customerEmail ? { customerEmail } : {}),
-    ...(optionalString(raw.status)
-      ? { checkoutStatus: optionalString(raw.status) }
-      : {}),
   };
 
   const amount = typeof raw.amount === "number" ? raw.amount : Number(raw.amount ?? 0);
@@ -149,6 +159,7 @@ function normalizeSession(
     storeName: optionalString(raw.storeName) ?? "Store",
     amount,
     currency,
+    status: optionalString(raw.status)?.toLowerCase() ?? "pending",
     metadata,
   };
 
@@ -158,7 +169,7 @@ function normalizeSession(
   const storeId = optionalString(raw.storeId);
   const logoUrl = optionalString(raw.logoUrl);
   const primaryColor = optionalString(raw.primaryColor);
-  const returnUrl = optionalString(raw.returnUrl) ?? optionalString(metadata.returnUrl);
+  const returnUrl = optionalWebUrl(raw.returnUrl) ?? optionalWebUrl(metadata.returnUrl);
   const expiresAt = optionalString(raw.expiresAt) ?? optionalString(metadata.expiresAt);
   const autoReturnSeconds =
     optionalNumber(raw.autoReturnSeconds) ?? optionalNumber(metadata.autoReturnSeconds);
@@ -215,7 +226,7 @@ function normalizeSession(
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function getSession(sessionId: string): Promise<CheckoutSession> {
+export async function getSession(sessionId: string, signal?: AbortSignal): Promise<CheckoutSession> {
   if (!sessionId) throw new Error("ID de sessão em falta.");
   if (!UUID_RE.test(sessionId.trim())) {
     throw new Error("ID de sessão inválido. Verifique o link de pagamento.");
@@ -223,6 +234,7 @@ export async function getSession(sessionId: string): Promise<CheckoutSession> {
 
   const res = await fetch(v1(`/checkout/session/${sessionId}`), {
     cache: "no-store",
+    signal,
   });
 
   const raw = await res.json().catch(() => ({}));

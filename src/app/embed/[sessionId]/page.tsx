@@ -17,6 +17,7 @@ import { StatusScreen } from "@/components/checkout/StatusScreen";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { getSession, initiatePayment } from "@/lib/api-client";
 import { usePolling } from "@/hooks/use-polling";
+import { useCheckoutMessages } from "@/hooks/use-checkout-messages";
 import type {
   ApiPaymentMethod,
   CheckoutData,
@@ -32,22 +33,6 @@ import {
   isPixCheckoutData,
   isStripeCheckoutData,
 } from "@/types/checkout";
-
-function safeTargetOrigin(value: string | null): string {
-  if (!value) return "*";
-  try {
-    return new URL(value).origin;
-  } catch {
-    return "*";
-  }
-}
-
-function postParent(status: "SUCCESS" | "CLOSED" | "CANCELLED", targetOrigin: string) {
-  if (typeof window !== "undefined" && window.parent !== window) {
-    window.parent.postMessage({ type: "XPAY_STATUS", status }, targetOrigin);
-    window.parent.postMessage({ type: "XPAYMENTS_STATUS", status }, targetOrigin);
-  }
-}
 
 function EmbeddedSkeleton() {
   return (
@@ -68,12 +53,10 @@ function EmbeddedSkeleton() {
 function EmbeddedPaymentInner() {
   const { t } = useI18n();
   const { setTheme } = useTheme();
-  const params = useParams<{ sessionId: string }>();
+  const { sessionId } = useParams<{ sessionId: string }>();
   const searchParams = useSearchParams();
-  const parentOrigin = useMemo(
-    () => safeTargetOrigin(searchParams.get("parent_origin")),
-    [searchParams]
-  );
+  const requestedParentOrigin = searchParams.get("parent_origin");
+  const requestedTheme = searchParams.get("theme");
   const returnedFromProvider =
     searchParams.get("return") === "1" ||
     searchParams.get("status") === "success" ||
@@ -89,7 +72,7 @@ function EmbeddedPaymentInner() {
   const [phoneSubmitted, setPhoneSubmitted] = useState(false);
   const [customerData, setCustomerData] = useState({ name: "", email: "" });
 
-  const successNotified = useRef(false);
+  const notifyClosed = useCheckoutMessages(session, step, requestedParentOrigin);
   const inFlightRef = useRef(false);
   const attemptCounterRef = useRef(1);
 
@@ -97,9 +80,9 @@ function EmbeddedPaymentInner() {
     let active = true;
 
     async function load() {
-      if (!params?.sessionId) return;
+      if (!sessionId) return;
       try {
-        const data = await getSession(params.sessionId);
+        const data = await getSession(sessionId);
         if (!active) return;
 
         setSession(data);
@@ -107,18 +90,17 @@ function EmbeddedPaymentInner() {
           name: String(data.metadata?.customerName ?? ""),
           email: String(data.metadata?.customerEmail ?? ""),
         });
-        const forcedTheme = searchParams.get("theme");
         const merchantTheme = String(data.metadata?.theme ?? "").toLowerCase();
-        setTheme(forcedTheme === "dark" || merchantTheme === "dark" ? "dark" : "light");
+        setTheme(requestedTheme === "dark" || merchantTheme === "dark" ? "dark" : "light");
 
-        const status = String(data.metadata?.checkoutStatus ?? "pending").toLowerCase();
+        const status = data.status;
         if (["paid", "completed", "succeeded"].includes(status)) {
           setStep("success");
         } else if (status === "expired") {
           setStep("expired");
         } else if (["cancelled", "canceled"].includes(status)) {
           setStep("cancelled");
-        } else if (status === "processing" || returnedFromProvider) {
+        } else if (status === "processing") {
           setStep("processing");
         } else if (status === "failed") {
           setInitiateError(
@@ -135,6 +117,8 @@ function EmbeddedPaymentInner() {
           setSelectedMethod(mbMethod);
           setInitiateResult({ gateway: "STRIPE", checkoutData: data.activeAction });
           setStep("checkout");
+        } else if (returnedFromProvider) {
+          setStep("processing");
         } else {
           setStep("checkout");
         }
@@ -149,29 +133,24 @@ function EmbeddedPaymentInner() {
     return () => {
       active = false;
     };
-  }, [params?.sessionId, returnedFromProvider, searchParams, setTheme, t]);
+  }, [sessionId, requestedTheme, returnedFromProvider, setTheme, t]);
 
   const selectedCode = selectedMethod?.code?.toLowerCase().replace(/-/g, "_") || "";
   const pollingEnabled =
     step === "awaiting" ||
     step === "processing" ||
-    ((selectedCode === "multibanco" || selectedCode === "pix") && Boolean(initiateResult));
+    (step === "checkout" && (selectedCode === "multibanco" || selectedCode === "pix") && Boolean(initiateResult));
 
   const handleSuccess = useCallback(() => {
     setStep("success");
-    if (!successNotified.current) {
-      successNotified.current = true;
-      postParent("SUCCESS", parentOrigin);
-    }
-  }, [parentOrigin]);
+  }, []);
 
   const handleCancelled = useCallback(() => {
     setStep("cancelled");
-    postParent("CANCELLED", parentOrigin);
-  }, [parentOrigin]);
+  }, []);
 
   usePolling({
-    sessionId: params?.sessionId || "",
+    sessionId: sessionId || "",
     enabled: pollingEnabled,
     interval: 3000,
     maxAttempts: 200,
@@ -180,8 +159,8 @@ function EmbeddedPaymentInner() {
     onCancelled: handleCancelled,
     onError: (message) => {
       if (message === "Polling timeout") {
-        setInitiateError("Tempo limite de confirmação excedido. Tente novamente.");
-        setStep("checkout");
+        setError("Tempo limite de confirmação excedido. Atualize a página para consultar o estado do pagamento.");
+        setStep("error");
         return;
       }
       if (message.startsWith("Declined: ")) {
@@ -200,30 +179,28 @@ function EmbeddedPaymentInner() {
   });
 
   const checkoutReturnUrl = useMemo(() => {
-    if (typeof window === "undefined" || !params?.sessionId) return undefined;
-    const url = new URL(`/embed/${params.sessionId}`, window.location.origin);
+    if (typeof window === "undefined" || !sessionId) return undefined;
+    const url = new URL(`/embed/${sessionId}`, window.location.origin);
     url.searchParams.set("return", "1");
-    const requestedParentOrigin = searchParams.get("parent_origin");
     if (requestedParentOrigin) url.searchParams.set("parent_origin", requestedParentOrigin);
-    const requestedTheme = searchParams.get("theme");
     if (requestedTheme) url.searchParams.set("theme", requestedTheme);
     return url.toString();
-  }, [params?.sessionId, searchParams]);
+  }, [sessionId, requestedParentOrigin, requestedTheme]);
 
   const doInitiate = useCallback(
     async (methodCode: string, phone?: string) => {
-      if (!session || !params?.sessionId || inFlightRef.current) return;
+      if (!session || !sessionId || inFlightRef.current) return;
 
       inFlightRef.current = true;
       setInitiating(true);
       setInitiateError(null);
 
       const normalizedCode = methodCode.toLowerCase().replace(/-/g, "_");
-      const idempotencyKey = `xpay_emb_${params.sessionId}_${normalizedCode}_a${attemptCounterRef.current}`;
+      const idempotencyKey = `xpay_emb_${sessionId}_${normalizedCode}_a${attemptCounterRef.current}`;
 
       try {
         const result = await initiatePayment({
-          sessionId: params.sessionId,
+          sessionId,
           paymentMethod: methodCode,
           returnUrl: checkoutReturnUrl,
           idempotencyKey,
@@ -248,7 +225,7 @@ function EmbeddedPaymentInner() {
         setInitiating(false);
       }
     },
-    [checkoutReturnUrl, customerData, params?.sessionId, session, t]
+    [checkoutReturnUrl, customerData, sessionId, session, t]
   );
 
   const handleSelectMethod = useCallback(
@@ -272,6 +249,10 @@ function EmbeddedPaymentInner() {
     setPhoneSubmitted(false);
     setStep("checkout");
   }, []);
+
+  const closeVoucher = useCallback(() => {
+    if (!notifyClosed()) setStep("processing");
+  }, [notifyClosed]);
 
   if (step === "loading") return <EmbeddedSkeleton />;
 
@@ -308,6 +289,7 @@ function EmbeddedPaymentInner() {
             brandColor={brandColor}
             storeName={session.storeName}
             autoReturnSeconds={session.autoReturnSeconds}
+            onClose={notifyClosed}
           />
         </div>
       </div>
@@ -421,7 +403,7 @@ function EmbeddedPaymentInner() {
                 returnUrl={checkoutReturnUrl || window.location.href}
                 brandColor={brandColor}
                 amount={amountText}
-                onConfirmedSuccess={handleSuccess}
+                onConfirmedSuccess={() => setStep("processing")}
               />
             </motion.div>
           )}
@@ -455,7 +437,7 @@ function EmbeddedPaymentInner() {
                 session={session}
                 brandColor={brandColor}
                 variant="multibanco"
-                onClose={handleReset}
+                onClose={closeVoucher}
               />
             </motion.div>
           )}

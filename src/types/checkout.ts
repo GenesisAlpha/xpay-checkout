@@ -26,6 +26,7 @@ export interface CheckoutSession {
   internalStoreName?: string;
   amount: number;
   currency: string;
+  status: string;
   reference?: string;
   description?: string;
   logoUrl?: string;
