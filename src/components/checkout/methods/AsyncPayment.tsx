@@ -25,13 +25,6 @@ import type {
 import { formatCurrency, getPixCode, isQrCodeImage } from "@/types/checkout";
 import { useI18n } from "@/lib/i18n";
 
-function notifyParent(status: "SUCCESS" | "CLOSED" | "CANCELLED") {
-  if (typeof window !== "undefined" && window.parent !== window) {
-    window.parent.postMessage({ type: "XPAY_STATUS", status }, "*");
-    window.parent.postMessage({ type: "XPAYMENTS_STATUS", status }, "*");
-  }
-}
-
 function useCopyToClipboard() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -290,7 +283,7 @@ function PixDisplay({
           onClick={() => window.location.reload()}
         >
           <RefreshCw className="h-4 w-4" />
-          {t("pix.generateNew")}
+          {t("status.refresh")}
         </Button>
       )}
 
@@ -319,11 +312,6 @@ function MultibancoDisplay({
   const amountValue = data.amount > 0 ? data.amount : session.amount;
   const currency = data.currency || session.currency || "EUR";
   const formattedExpiry = formatExpiryDate(data.expiresAt ?? session.expiresAt);
-
-  const handleClose = useCallback(() => {
-    notifyParent("CLOSED");
-    onClose();
-  }, [onClose]);
 
   const rows = [
     {
@@ -434,7 +422,7 @@ function MultibancoDisplay({
           type="button"
           variant="outline"
           className="flex-1 h-10 text-xs font-medium gap-1.5 rounded-lg border-slate-200 dark:border-zinc-700"
-          onClick={handleClose}
+          onClick={onClose}
         >
           <X className="h-3.5 w-3.5" />
           {t("multibanco.close")}
@@ -468,7 +456,7 @@ export function AsyncPayment({
 }: AsyncPaymentProps) {
   return (
     <motion.div
-      className="rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden"
+      className="checkout-panel overflow-hidden"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}

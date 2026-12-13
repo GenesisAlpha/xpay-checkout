@@ -1,4 +1,4 @@
-# XPayments — Smart Drop-in Checkout V3.1
+# XPay.Expert — Smart Drop-in Checkout
 
 > Checkout white-label multi-tenant em ecrã único (Single-Screen Smart Drop-in).
 > Consome o **Master Backend** via API REST V3 — não contém base de dados nem lógica de roteamento.
@@ -8,13 +8,13 @@
 
 ## Visão Geral
 
-O `checkout.xpayments.digital` é um **frontend client puro** que implementa o padrão **Smart Drop-in / Dynamic Checkout**: toda a experiência de pagamento acontece num único ecrã, sem navegação entre steps. O Master Backend é responsável por todas as decisões de roteamento, criação de transações e gestão de gateways.
+O `checkout.xpay.expert` é um **frontend Next.js** que implementa o padrão **Smart Drop-in / Dynamic Checkout**: toda a experiência de pagamento acontece num único ecrã, sem navegação entre steps. O Master Backend é responsável por todas as decisões de roteamento, criação de transações e gestão de gateways.
 
 ### Fluxo num Ecrã Único
 
 ```
 ┌─────────────────────────────────────┐
-│  Header: Logo / StoreName    Lang  │
+│  Header: XPay.Expert         Lang  │
 ├─────────────────────────────────────┤
 │                                     │
 │  ┌─ Block A: Order Summary ──────┐  │
@@ -33,7 +33,7 @@ O `checkout.xpayments.digital` é um **frontend client puro** que implementa o p
 │  ┌─ Block C: Payment Wall ─────┐   │
 │  │  🔒 Método de Pagamento     │   │
 │  │  ──────────────────────────   │   │
-│  │  [💳 Card    Visa MC      ]  │   │
+│  │  [💳 Cartão               ]  │   │
 │  │  [📱 MB WAY] [💳 Multib. ]  │   │
 │  │  [💳 Bizum ] [📱 PIX     ]  │   │
 │  └───────────────────────────────┘  │
@@ -42,21 +42,33 @@ O `checkout.xpayments.digital` é um **frontend client puro** que implementa o p
 │  │  (Stripe / Phone / QR)      │   │
 │  └───────────────────────────────┘  │
 │                                     │
-│  Powered by XPayments               │
+│  Powered by XPay.Expert               │
 └─────────────────────────────────────┘
 ```
 
 ### Responsabilidades do Checkout
 
-1. Recebe um `sessionId` na URL (`/pay/:sessionId`)
+1. Recebe um `sessionId` na URL (`/pay/:sessionId` ou `/embed/:sessionId`)
 2. Faz `GET /api/v1/checkout/session/:sessionId` ao Master Backend
 3. Aplica **branding dinâmico** (logo, cor primária, nome da loja)
-4. Aplica **tema** (Light por padrão; Dark apenas se `session.metadata.theme === 'dark'`)
-5. Coleta `name` e `email` do pagador
-6. Mostra **Payment Wall** 100% dinâmico a partir do `paymentMethods[]` da API
-7. Inicia o pagamento via `POST /api/v1/checkout/initiate` (V3 contract)
+4. Aplica o tema da loja devolvido pela API, aceitando também `?theme=light` ou `?theme=dark`
+5. Coleta nome e e-mail quando há métodos disponíveis; pede CPF apenas quando o cliente escolhe PIX
+6. Mostra os métodos habilitados pela API que têm um fluxo implementado no checkout
+7. Só inicia o pagamento por ação explícita do cliente, enviando a sessão, o método e os dados necessários
 8. Renderiza o gateway retornado (Stripe, PIX, Multibanco, MB WAY, Bizum)
-9. Comunica status ao parent via **PostMessage** (`XPAYMENTS_STATUS`)
+9. Atualiza o estado a partir da API e, quando incorporado, comunica à origem exata via `postMessage`
+
+### Links de pagamento
+
+O dashboard gera URLs `/l/{code}` de utilização única ou reutilizáveis. Ao
+abrir o link, o checkout apresenta a loja, a descrição e o montante fixado ou
+o intervalo permitido. O comprador confirma para criar uma sessão e continuar
+em `/pay/{sessionId}`. O backend valida o montante, a disponibilidade da loja
+e o limite de sessões. O resgate reserva uma utilização antes do pagamento.
+
+A rota `/l/{code}/qr` gera no browser um QR com a URL do link. A leitura abre
+a ficha do link para confirmação. Os endpoints Next fazem a consulta e o
+resgate no backend configurado por `API_URL` ou `NEXT_PUBLIC_API_URL`.
 
 ---
 
@@ -68,15 +80,15 @@ src/
 │   ├── layout.tsx                            # Root layout, ThemeProvider, SEO metadata
 │   ├── globals.css                           # Tailwind CSS 4 + shadcn/ui theme vars
 │   ├── page.tsx                              # Landing page (brand showcase)
-│   └── pay/
-│       └── [sessionId]/
-│           └── page.tsx                      # Smart Drop-in Checkout (single-screen)
+│   ├── pay/[sessionId]/page.tsx              # Hosted checkout
+│   └── embed/[sessionId]/page.tsx            # Embedded checkout
 ├── components/
 │   ├── checkout/
+│   │   ├── CheckoutExperience.tsx           # Estado e interface partilhados por hosted e embedded
 │   │   ├── OrderBlock.tsx                    # Block A: amount, currency, reference, countdown
-│   │   ├── CustomerBlock.tsx                 # Block B: compact name + email + optional fields
+│   │   ├── CustomerBlock.tsx                 # Block B: nome e e-mail, CPF para PIX
 │   │   ├── PaymentWall.tsx                   # Block C: dynamic method grid from API
-│   │   ├── LanguageSelector.tsx              # PT / EN / ES dropdown
+│   │   ├── LanguageSelector.tsx              # PT / EN / ES / FR dropdown
 │   │   ├── StatusScreen.tsx                  # Success, Error, Expired, Processing, Awaiting
 │   │   ├── CountdownTimer.tsx                # Session expiration countdown
 │   │   ├── StripeErrorBoundary.tsx           # Error boundary for Stripe Elements crashes
@@ -92,7 +104,7 @@ src/
 │   ├── api-client.ts                         # V3 API: getSession() + initiatePayment()
 │   ├── api/
 │   │   └── xpApi.ts                          # Re-exports api-client + loginRequest
-│   ├── i18n.tsx                              # I18n context (PT/EN/ES), country detection
+│   ├── i18n.tsx                              # I18n context (PT/EN/ES/FR), country detection
 │   ├── utils.ts                              # Utility functions (cn)
 │   └── db.ts                                 # Legacy — not used in V3
 ├── types/
@@ -205,7 +217,7 @@ interface ApiPaymentMethod {
 }
 ```
 
-> **Nota:** O Payment Wall renderiza 100% dinamicamente a partir do array `paymentMethods[]` retornado pela API. Não existe qualquer filtragem hard-coded por moeda ou país no frontend — o backend controla quais métodos aparecem.
+> **Nota:** O Payment Wall parte de `paymentMethods[]`, omite opções indisponíveis ou sem fluxo implementado e usa o locale apenas para ordenar os métodos. A lista depende da configuração da loja e da sessão.
 
 ---
 
@@ -243,11 +255,11 @@ POST ${NEXT_PUBLIC_MASTER_API}/api/v1/checkout/initiate
 
 | Valor | Comportamento |
 |-------|---------------|
-| `card` | Inicia imediatamente → Stripe Payment Element |
+| `card` | Continuação explícita → Stripe Payment Element |
 | `mbway` | Pede telefone → confirmação via app |
 | `bizum` | Pede telefone → confirmação via app |
-| `multibanco` | Inicia imediatamente → Entidade + Referência |
-| `pix` | Inicia imediatamente → QR Code + PIX Copia e Cola |
+| `multibanco` | Continuação explícita → Entidade + Referência |
+| `pix` | Continuação explícita → QR Code + PIX Copia e Cola |
 
 ---
 
@@ -334,7 +346,7 @@ POST ${NEXT_PUBLIC_MASTER_API}/api/v1/checkout/initiate
 
 ## Dynamic Payment Methods
 
-O Payment Wall é **100% dinâmico** — renderiza métodos a partir do `paymentMethods[]` da API.
+O Payment Wall apresenta os métodos de `paymentMethods[]` que o checkout consegue executar.
 
 ### Visual Config Map
 
@@ -409,81 +421,62 @@ Section Card:
 
 ### Cartão (Stripe)
 1. Utilizador clica em "Cartão" na Payment Wall
-2. Checkout faz `POST /initiate` imediatamente com `paymentMethod: "card"`
+2. Após validar os dados e clicar em Continuar, o checkout envia `POST /initiate` com `paymentMethod: "card"`
 3. Backend devolve `clientSecret` + `publicKey`
 4. Renderiza **Stripe Payment Element** (dinâmico, `layout: "accordion"`)
 5. Stripe appearance adapta-se ao tema (light/dark) e à `primaryColor` do merchant
-6. Após confirmação, Stripe redireciona para `?status=success`
+6. Quando o método exige redirecionamento, Stripe volta à sessão com `?return=1`
+7. O checkout consulta a sessão até a API confirmar o resultado
 
 ### MB WAY / Bizum (Phone-based)
 1. Utilizador clica no método na Payment Wall
 2. É exibido campo de **número de telemóvel** com validação
 3. Após submit, faz `POST /initiate` com `customer.phone`
 4. Entra em estado **"A aguardar aprovação"** com animação
-5. O backend confirma via webhook; o frontend aguarda redirecionamento
+5. O frontend consulta o estado da sessão enquanto aguarda a confirmação do backend
 
 ### PIX (QR Code)
 1. Utilizador clica em "PIX" na Payment Wall
-2. Checkout faz `POST /initiate` imediatamente
+2. O checkout pede CPF para o PIX e envia `POST /initiate` quando o cliente clica em Continuar
 3. Backend devolve `pixString` + `qrCode` (URL ou base64) + `expiresAt`
 4. Renderiza **QR Code** (via `qrcode.react` ou `<img>` se URL) + código "Copia e Cola"
 5. Contagem decrescente até expiração
-6. Botão "Gerar novo QR Code" quando expirado
+6. Quando o QR expira, o cliente pode atualizar o estado da sessão
 
 ### Multibanco (Voucher)
 1. Utilizador clica em "Multibanco" na Payment Wall
-2. Checkout faz `POST /initiate` imediatamente
+2. Após validar os dados, o cliente clica em Continuar para iniciar
 3. Backend devolve `entity`, `reference`, `amount`
 4. Renderiza dados com botões de **copiar** para cada campo
 5. O pagamento é feito offline (ATM ou homebanking)
 
 ---
 
-## Tema (Theming)
+## Tema e marca
 
-### Regras
-- **Default: Light Mode** (sempre)
-- **Dark Mode: apenas** se `session.metadata.theme === 'dark'` (da API) ou `?theme=dark` (URL param)
-- **Sem toggle do utilizador** — o tema é 100% controlado pelo Merchant via API
-- **Sem system preference** — `enableSystem={false}` no `ThemeProvider`
+A identidade Gold & Electric Green usa tokens de `src/app/globals.css`. A loja continua identificada pelo nome e pelo logótipo. A cor primária válida da loja personaliza os botões e o resumo. O checkout seleciona texto claro ou escuro nos botões conforme o contraste da cor fornecida.
 
-### Implementação
-
-```tsx
-// layout.tsx — ThemeProvider
-<ThemeProvider
-  attribute="class"
-  defaultTheme="light"
-  enableSystem={false}        // ← Nunca segue preferência do SO
-  disableTransitionOnChange
->
-
-// page.tsx — Theme control
-useEffect(() => {
-  const forced = searchParams.get("theme");
-  if (forced === "dark") { setTheme("dark"); return; }
-  if (session?.metadata?.theme?.toLowerCase() === "dark") { setTheme("dark"); return; }
-  setTheme("light"); // ← Reset explícito para light
-}, [searchParams, session?.metadata?.theme, setTheme]);
-```
+O tema segue, nesta ordem, o parâmetro `theme` com valor `light` ou `dark`, o campo `theme` devolvido pela API, `metadata.theme` em sessões antigas e, por padrão, o tema claro.
 
 ---
 
 ## Comunicação PostMessage (Iframe)
 
-Quando o checkout é embutido via iframe, comunica o status ao parent window:
+O checkout envia os eventos `XPAY_STATUS` e `XPAYMENTS_STATUS` à origem exata do parent. Ao criar a sessão via API autenticada, configure `metadata.allowedOrigin`, por exemplo `https://merchant.example`. Se o iframe informar `parent_origin`, os dois valores devem coincidir. Para sessões antigas sem `metadata.allowedOrigin`, o checkout usa a origem do parent informada pelo navegador quando disponível.
 
 ```typescript
-window.parent.postMessage({ type: "XPAYMENTS_STATUS", status: "SUCCESS" }, "*");
-window.parent.postMessage({ type: "XPAYMENTS_STATUS", status: "CLOSED" }, "*");
-window.parent.postMessage({ type: "XPAYMENTS_STATUS", status: "CANCELLED" }, "*");
+window.addEventListener("message", (event) => {
+  if (event.origin !== "https://checkout.xpay.expert" || event.source !== checkoutIframe.contentWindow) return;
+  if (event.data?.type !== "XPAY_STATUS") return;
+  // Atualize a interface. Confirme o pedido no servidor via API ou webhook.
+});
 ```
 
 | Status | Quando é enviado |
 |--------|-----------------|
-| `SUCCESS` | Pagamento confirmado (após `?status=success`) |
+| `SUCCESS` | A API confirma que a sessão foi paga |
 | `CLOSED` | Utilizador clica no botão de fechar (X) |
-| `CANCELLED` | Pagamento cancelado pelo utilizador |
+| `CANCELLED` | A API informa que a sessão foi cancelada |
 
 ---
 
@@ -587,7 +580,7 @@ bun run dev
 O `CardPayment` funciona em duas camadas:
 
 1. **Dynamic Key Loading** — Carrega `loadStripe(response.publicKey)` com a chave pública recebida do backend (V3). Não há chave hard-coded no frontend.
-2. **Inner Form** — Usa `useStripe()` + `<PaymentElement layout="accordion" />`, chama `stripe.confirmPayment()` com `return_url` que aponta para `?status=success`
+2. **Inner Form** — Usa `useStripe()` + `<PaymentElement layout="accordion" />` e chama `stripe.confirmPayment()` com `return_url` que aponta para a sessão com `?return=1`.
 
 ### Appearance
 
@@ -660,8 +653,8 @@ Configuração profissional de metadata em `layout.tsx`:
 
 - `amount` é um valor decimal exato (ex: `150.00`). A função `formatCurrency()` formata com `Intl.NumberFormat("pt-BR", ...)` sem divisão por centavos.
 - O branding é aplicado via **inline styles** para suportar qualquer cor hex sem compilação CSS.
-- O `return_url` do `stripe.confirmPayment()` aponta para a própria página com `?status=success`.
-- O Payment Wall é **desativado** até que o formulário do cliente (Block B) tenha `name` e `email` válidos.
+- A tela de sucesso depende do estado da sessão devolvido pela API.
+- O cliente pode selecionar o método antes de preencher os dados. O checkout só libera a ação de pagamento após validar os campos exigidos.
 - A validação do cliente usa `useMemo` para computação pura de erros e `useEffect` para notificar o parent via callback.
 - O i18n usa `FALLBACK_CONTEXT` para evitar crashes quando `useI18n()` é chamado fora do `I18nProvider`.
 - Icons são uma mistura de SVGs (Visa, Mastercard, PIX, Bizum) e PNGs oficiais (MB WAY, Multibanco).
@@ -672,3 +665,12 @@ Configuração profissional de metadata em `layout.tsx`:
 ## Licença
 
 Propriedade da **NexFlowX Hub**. Todos os direitos reservados.
+
+
+## Testes locais
+
+`bun test tests/checkout-session.test.ts` valida a lista de métodos, a normalização do tema, a autoridade do estado da sessão, ações de pagamento e a origem dos eventos do iframe. Para validar as rotas no navegador, use uma sessão de teste ou uma API local sintética em `NEXT_PUBLIC_API_URL`. Confira o fluxo hospedado e incorporado com opções oferecidas pela API, uma sessão sem métodos e a transição para sucesso após confirmação da sessão.
+
+Consulte a [arquitetura do checkout](docs/CHECKOUT-ARCHITECTURE.md) para sessão, métodos, webhook e integração.
+
+O [QA visual do checkout Gold](docs/VISUAL-QA.md) reúne capturas do fluxo hospedado e incorporado, com dados sintéticos.

@@ -1,27 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  weight: "100 900",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
+  weight: "100 900",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f8f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#080c09" },
   ],
 };
 
@@ -31,22 +34,12 @@ export const metadata: Metadata = {
     template: "%s | XPay Expert Checkout",
   },
   description:
-    "XPay Expert is a global, multi-gateway secure payment checkout. Accept Cards, Apple Pay, Google Pay, PIX, MB WAY, Multibanco, SEPA, and Klarna with smart routing.",
+    "Hosted and embedded checkout from XPay.Expert. The payment methods shown depend on each merchant and order.",
   keywords: [
     "XPay Expert",
     "checkout",
     "payment",
     "secure checkout",
-    "PIX",
-    "MB WAY",
-    "Multibanco",
-    "SEPA",
-    "Klarna",
-    "Apple Pay",
-    "Google Pay",
-    "payment gateway",
-    "multi-gateway",
-    "Stripe",
     "pagamento",
     "checkout seguro",
     "payment orchestration",
@@ -55,21 +48,18 @@ export const metadata: Metadata = {
   creator: "XPay Expert",
   publisher: "XPay Expert",
   icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/xpay-logo.jpg", type: "image/jpeg" },
-    ],
-    apple: "/xpay-logo.jpg",
+    icon: { url: "/favicon.svg", type: "image/svg+xml" },
+    apple: "/apple-touch-icon.png",
   },
   openGraph: {
     title: "XPay Expert — Secure Checkout",
     description:
-      "Global multi-gateway secure payment checkout. Smart routing for Cards, Apple Pay, Google Pay, PIX, MB WAY, Multibanco, SEPA, and Klarna.",
+      "Hosted and embedded checkout from XPay.Expert.",
     type: "website",
     locale: "pt_PT",
     alternateLocale: ["pt_BR", "en_US", "es_ES", "fr_FR"],
     siteName: "XPay Expert",
-    images: [{ url: "/xpay-logo.jpg" }],
+    images: [{ url: "/og-image.png" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -98,10 +88,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >

@@ -7,11 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Phone, Loader2, CheckCircle2 } from "lucide-react";
 import { BizumLogo, MbWayLogo } from "@/components/checkout/PaymentMethodLogos";
+import { merchantButtonStyle } from "@/lib/checkout-theme";
 import { useI18n } from "@/lib/i18n";
 
 interface PhonePaymentProps {
   method: string;
-  brandColor: string;
+  brandColor?: string;
   onSubmit: (phone: string) => void;
   isSubmitting: boolean;
   isWaiting: boolean;
@@ -69,7 +70,7 @@ export function PhonePayment({
   if (isWaiting) {
     return (
       <motion.div
-        className="rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+        className="checkout-panel p-6 sm:p-8"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
@@ -110,7 +111,7 @@ export function PhonePayment({
 
   return (
     <motion.div
-      className="rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden"
+      className="checkout-panel overflow-hidden"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
@@ -153,7 +154,7 @@ export function PhonePayment({
                   if (error) setError(null);
                   submittedRef.current = false;
                 }}
-                className="pl-10 h-11 rounded-lg border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/15"
+                className="checkout-field h-11 rounded-lg pl-10 text-base sm:text-sm"
                 aria-invalid={!!error}
                 disabled={isSubmitting}
                 autoFocus
@@ -173,12 +174,8 @@ export function PhonePayment({
 
           <Button
             type="submit"
-            className="w-full h-11 text-sm font-semibold gap-2 rounded-lg transition-opacity disabled:opacity-60"
-            style={
-              brandColor && brandColor !== "#111111"
-                ? { backgroundColor: brandColor, color: "#fff" }
-                : { backgroundColor: "#0f172a", color: "#fff" }
-            }
+            className="checkout-action h-11 w-full gap-2 rounded-lg text-sm disabled:opacity-60"
+            style={merchantButtonStyle(brandColor)}
             disabled={isSubmitting}
           >
             {isSubmitting ? (

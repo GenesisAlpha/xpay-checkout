@@ -160,14 +160,120 @@
   }
 }
 
-/* ── Stripe Elements overrides (white-label) ── */
+:root {
+  --xpay-obsidian: #080c09;
+  --xpay-carbon: #111715;
+  --xpay-lime: #a8f000;
+  --xpay-gold: #d4af37;
+  --xpay-champagne: #f5d98b;
+  --xpay-green: #163a20;
+  --xpay-platinum: #aab4ac;
+  --xpay-ivory: #f7f8f2;
+  --xpay-metal: linear-gradient(125deg, #fff3c1 0%, var(--xpay-gold) 34%, #93701c 68%, var(--xpay-champagne) 100%);
+  --checkout-bg: #f3f4ed;
+  --checkout-panel: #fff;
+  --checkout-field: #f7f8f2;
+  --checkout-line: #dce1d5;
+  --checkout-muted: #536052;
+  --checkout-ink: #182218;
+  --checkout-emphasis: #386405;
+  --checkout-select: #f0f7e5;
+  --checkout-shadow: 0 8px 30px rgb(20 32 14 / 5%);
+}
 
-@layer base {
-  /* Hide Stripe branding in payment element */
-  .p-StripeElement + a,
-  [class*="PoweredBy"],
-  [class*="powered-by"],
-  a[href*="stripe.com"] {
-    display: none !important;
-  }
+.dark {
+  --checkout-bg: var(--xpay-obsidian);
+  --checkout-panel: var(--xpay-carbon);
+  --checkout-field: #0c120f;
+  --checkout-line: #303a31;
+  --checkout-muted: #aab4ac;
+  --checkout-ink: var(--xpay-ivory);
+  --checkout-emphasis: var(--xpay-lime);
+  --checkout-select: #1d2f17;
+  --checkout-shadow: 0 13px 32px rgb(0 0 0 / 19%);
+}
+
+.checkout-shell {
+  background:
+    radial-gradient(ellipse at 18% 4%, color-mix(in srgb, var(--xpay-gold) 8%, transparent), transparent 40rem),
+    var(--checkout-bg);
+  color: var(--checkout-ink);
+}
+
+.checkout-panel {
+  background: var(--checkout-panel);
+  border: 1px solid var(--checkout-line);
+  border-radius: 20px;
+  box-shadow: var(--checkout-shadow);
+}
+
+.checkout-muted {
+  color: var(--checkout-muted);
+}
+
+.checkout-header {
+  background: var(--checkout-panel);
+  border-bottom: 1px solid var(--checkout-line);
+}
+
+.checkout-brand-rule {
+  height: 2px;
+  background: var(--xpay-metal);
+}
+
+.checkout-action {
+  background: var(--xpay-lime);
+  color: var(--xpay-obsidian);
+  font-weight: 650;
+}
+
+.checkout-action:hover:not(:disabled) {
+  background: #c5fd4f;
+}
+
+.checkout-action:focus-visible,
+.checkout-method:focus-visible,
+.checkout-field:focus-visible {
+  outline: 2px solid var(--checkout-emphasis);
+  outline-offset: 3px;
+}
+
+.checkout-field {
+  background: var(--checkout-field);
+  border-color: var(--checkout-line);
+  color: var(--checkout-ink);
+}
+
+.checkout-method {
+  background: var(--checkout-field);
+  border: 1px solid var(--checkout-line);
+  border-radius: 12px;
+}
+
+.checkout-method:hover:not(:disabled),
+.checkout-method[aria-pressed="true"] {
+  background: var(--checkout-select);
+  border-color: var(--checkout-emphasis);
+}
+
+.checkout-section-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--checkout-line);
+  border-radius: 11px;
+  background: var(--checkout-select);
+  color: var(--checkout-emphasis);
+  flex: none;
+}
+
+.checkout-order {
+  background:
+    radial-gradient(ellipse at top right, color-mix(in srgb, var(--order-accent, var(--xpay-gold)) 23%, transparent), transparent 62%),
+    linear-gradient(148deg, var(--xpay-carbon), var(--xpay-obsidian) 77%);
+  color: var(--xpay-ivory);
+  border: 1px solid #344133;
+  border-radius: 22px;
+  box-shadow: 0 16px 38px rgb(8 15 10 / 16%);
 }

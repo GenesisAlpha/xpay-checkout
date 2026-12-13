@@ -14,13 +14,6 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import type { CheckoutStep } from "@/types/checkout";
 
-function notifyParent(status: "SUCCESS" | "CLOSED" | "CANCELLED") {
-  if (typeof window !== "undefined" && window.parent !== window) {
-    window.parent.postMessage({ type: "XPAY_STATUS", status }, "*");
-    window.parent.postMessage({ type: "XPAYMENTS_STATUS", status }, "*");
-  }
-}
-
 const fadeSlideUp = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
@@ -56,7 +49,7 @@ function ProcessingScreen() {
       {...fadeSlideUp}
     >
       <div className="h-16 w-16 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-600 dark:text-emerald-400" />
+        <Loader2 className="h-7 w-7 motion-safe:animate-spin text-[var(--checkout-emphasis)]" />
       </div>
 
       <div className="space-y-1.5">
@@ -144,7 +137,7 @@ function ExpiredScreen() {
         onClick={handleNewSession}
       >
         <RotateCcw className="h-4 w-4" />
-        {t("status.newSession")}
+        {t("status.refresh")}
       </Button>
     </motion.div>
   );
@@ -194,23 +187,25 @@ function ErrorScreenContent({
 
 function SuccessScreenContent({
   storeName,
+  amount,
+  reference,
   brandColor,
   returnUrl,
   autoReturnSeconds = 5,
+  onClose,
 }: {
   storeName: string;
+  amount?: string;
+  reference?: string;
   brandColor: string;
   returnUrl?: string;
   autoReturnSeconds?: number;
+  onClose?: () => boolean;
 }) {
   const { t } = useI18n();
   const initialSeconds = Math.max(2, Math.min(30, autoReturnSeconds));
   const [countdown, setCountdown] = useState(initialSeconds);
   const accent = brandColor && brandColor !== "#111111" ? brandColor : "#059669";
-
-  useEffect(() => {
-    notifyParent("SUCCESS");
-  }, []);
 
   useEffect(() => {
     if (!returnUrl) return;
@@ -223,7 +218,7 @@ function SuccessScreenContent({
   }, [countdown, returnUrl]);
 
   const handleClose = useCallback(() => {
-    notifyParent("CLOSED");
+    if (onClose?.()) return;
     if (returnUrl) {
       window.location.href = returnUrl;
     } else {
@@ -231,7 +226,7 @@ function SuccessScreenContent({
         window.close();
       } catch {}
     }
-  }, [returnUrl]);
+  }, [onClose, returnUrl]);
 
   const progressPct = ((initialSeconds - countdown) / initialSeconds) * 100;
 
@@ -252,10 +247,24 @@ function SuccessScreenContent({
           {t("success.thanks")}{" "}
           <span className="text-slate-900 dark:text-zinc-100 font-semibold">{storeName}</span>.
         </p>
-        <p className="text-xs text-slate-500 dark:text-zinc-400 pt-1">
-          {t("success.email")}
-        </p>
       </div>
+
+      {(amount || reference) && (
+        <dl className="grid w-full gap-2.5 rounded-xl border border-[var(--checkout-line)] bg-[var(--checkout-field)] p-4 text-sm">
+          {amount && (
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="checkout-muted">{t("block.order.amount")}</dt>
+              <dd className="font-semibold tabular-nums">{amount}</dd>
+            </div>
+          )}
+          {reference && (
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="checkout-muted">{t("block.order.reference")}</dt>
+              <dd className="break-all font-mono text-xs">{reference}</dd>
+            </div>
+          )}
+        </dl>
+      )}
 
       <div className="w-full max-w-[300px] space-y-3.5">
         {returnUrl && (
@@ -275,14 +284,16 @@ function SuccessScreenContent({
           </>
         )}
 
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full h-10 text-xs font-medium rounded-lg"
-          onClick={handleClose}
-        >
-          {returnUrl ? t("success.returnToMerchant") : t("success.closeWindow")}
-        </Button>
+        {(returnUrl || onClose) && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-10 text-xs font-medium rounded-lg"
+            onClick={handleClose}
+          >
+            {returnUrl ? t("success.returnToMerchant") : t("success.closeWindow")}
+          </Button>
+        )}
       </div>
     </motion.div>
   );
@@ -292,21 +303,28 @@ interface StatusScreenProps {
   step: CheckoutStep;
   brandColor: string;
   storeName?: string;
+  amount?: string;
+  reference?: string;
   returnUrl?: string;
   autoReturnSeconds?: number;
   errorMessage?: string | null;
   onRetry?: () => void;
+  onClose?: () => boolean;
 }
 
 export function StatusScreen({
   step,
   brandColor,
   storeName,
+  amount,
+  reference,
   returnUrl,
   autoReturnSeconds,
   errorMessage,
   onRetry,
+  onClose,
 }: StatusScreenProps) {
+  const { t } = useI18n();
   return (
     <AnimatePresence mode="wait">
       {step === "processing" && (
@@ -330,7 +348,7 @@ export function StatusScreen({
       {step === "error" && (
         <motion.div key="error" {...fadeSlideUp}>
           <ErrorScreenContent
-            message={errorMessage || "Ocorreu um erro ao processar o pagamento."}
+            message={errorMessage || t("error.loadFailed")}
             onRetry={onRetry}
           />
         </motion.div>
@@ -339,8 +357,8 @@ export function StatusScreen({
       {step === "cancelled" && (
         <motion.div key="cancelled" {...fadeSlideUp}>
           <ErrorScreenContent
-            title="Pagamento cancelado"
-            message={errorMessage || "O pagamento foi cancelado. Pode iniciar uma nova tentativa quando desejar."}
+            title={t("status.cancelledTitle")}
+            message={errorMessage || t("status.cancelledDesc")}
             onRetry={onRetry}
           />
         </motion.div>
@@ -350,9 +368,12 @@ export function StatusScreen({
         <motion.div key="success" {...fadeSlideUp}>
           <SuccessScreenContent
             storeName={storeName || "Store"}
+            amount={amount}
+            reference={reference}
             brandColor={brandColor}
             returnUrl={returnUrl}
             autoReturnSeconds={autoReturnSeconds}
+            onClose={onClose}
           />
         </motion.div>
       )}

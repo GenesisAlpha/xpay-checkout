@@ -26,6 +26,8 @@ export interface CheckoutSession {
   internalStoreName?: string;
   amount: number;
   currency: string;
+  status: string;
+  theme?: "light" | "dark";
   reference?: string;
   description?: string;
   logoUrl?: string;
@@ -335,13 +337,13 @@ export function isQrCodeImage(qrCode: string | undefined): boolean {
   return Boolean(qrCode && (qrCode.startsWith("http") || qrCode.startsWith("data:")));
 }
 
-export function formatCurrency(amount: number, currency: string): string {
-  const locale =
-    typeof navigator !== "undefined" && navigator.language
+export function formatCurrency(amount: number, currency: string, language?: string): string {
+  const locale = (language === "pt" ? (currency.toUpperCase() === "BRL" ? "pt-BR" : "pt-PT") : language) ||
+    (typeof navigator !== "undefined" && navigator.language
       ? navigator.language
       : currency.toUpperCase() === "BRL"
         ? "pt-BR"
-        : "pt-PT";
+        : "pt-PT");
 
   return new Intl.NumberFormat(locale, {
     style: "currency",
@@ -416,6 +418,10 @@ export function isPhoneMethodCode(code: string): boolean {
 
 export function isInstantMethodCode(code: string): boolean {
   return INSTANT_METHOD_CODES.has(code.toLowerCase().replace(/-/g, "_"));
+}
+
+export function canRenderCheckoutMethod(code: string): boolean {
+  return isInstantMethodCode(code) || isPhoneMethodCode(code);
 }
 
 // ── Visual config ──
