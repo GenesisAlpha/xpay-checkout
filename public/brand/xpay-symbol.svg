@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 508" fill="none" role="img" aria-labelledby="name">
+  <title id="name">XPay.Expert</title>
+  <defs>
+    <linearGradient id="gold" x1=".04" y1="0" x2=".95" y2=".8">
+      <stop stop-color="#8b4800"/><stop offset=".08" stop-color="#ffde7c"/><stop offset=".14" stop-color="#fffef5"/>
+      <stop offset=".23" stop-color="#ffcf5a"/><stop offset=".33" stop-color="#a96409"/><stop offset=".42" stop-color="#f8bc36"/>
+      <stop offset=".49" stop-color="#fff8d2"/><stop offset=".55" stop-color="#e7af36"/><stop offset=".66" stop-color="#804302"/>
+      <stop offset=".78" stop-color="#f2b12c"/><stop offset=".85" stop-color="#fff4bc"/><stop offset=".93" stop-color="#be8212"/><stop offset="1" stop-color="#ffcf40"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".08" y1=".85" x2=".82" y2=".06">
+      <stop stop-color="#e58900"/><stop offset=".055" stop-color="#fffbd9"/><stop offset=".17" stop-color="#bf800b"/>
+      <stop offset=".26" stop-color="#f5c361"/><stop offset=".34" stop-color="#875217"/><stop offset=".51" stop-color="#fff2b9"/>
+      <stop offset=".58" stop-color="#fffef5"/><stop offset=".7" stop-color="#daa039"/><stop offset=".86" stop-color="#f3bd54"/>
+      <stop offset=".93" stop-color="#fffbd1"/><stop offset="1" stop-color="#a15e00"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".015" y1=".52" x2="1" y2=".4">
+      <stop stop-color="#3e1e00"/><stop offset=".05" stop-color="#fba90e"/><stop offset=".12" stop-color="#825208"/>
+      <stop offset=".19" stop-color="#ffd45d"/><stop offset=".32" stop-color="#522800"/><stop offset=".49" stop-color="#130d03"/>
+      <stop offset=".62" stop-color="#b87000"/><stop offset=".75" stop-color="#fff0a4"/><stop offset=".85" stop-color="#8d5407"/>
+      <stop offset=".95" stop-color="#362300"/><stop offset="1" stop-color="#b0740f"/>
+    </linearGradient>
+    <linearGradient id="lime" x2="1" y2="0">
+      <stop stop-color="#224300"/><stop offset=".13" stop-color="#a8f000"/><stop offset=".22" stop-color="#ecff77"/>
+      <stop offset=".39" stop-color="#8ad300"/><stop offset=".53" stop-color="#f3ff9b"/><stop offset=".76" stop-color="#afff00"/>
+      <stop offset=".93" stop-color="#447400"/><stop offset="1" stop-color="#0b1700"/>
+    </linearGradient>
+    <linearGradient id="inset" x2=".75" y2=".75">
+      <stop stop-color="#070c00"/><stop offset=".32" stop-color="#5b8700"/><stop offset=".52" stop-color="#102500"/>
+      <stop offset=".73" stop-color="#081200"/><stop offset=".93" stop-color="#86cd00"/><stop offset="1" stop-color="#223600"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2=".3">
+      <stop stop-color="#e99e00"/><stop offset=".2" stop-color="#fffdeb"/><stop offset=".39" stop-color="#ecc769"/>
+      <stop offset=".54" stop-color="#fff"/><stop offset=".84" stop-color="#fff3c1"/><stop offset="1" stop-color="#be8b30"/>
+    </linearGradient>
+    <filter id="glow" x="-.5" width="2" y="-.5" height="2"><feGaussianBlur stdDeviation="8"/></filter>
+    <path id="back" fill-rule="evenodd" d="M34 90C47 8 182 -4 290 76L620 332C750 438 631 492 520 447C464 424 411 384 346 338L105 168Q41 128 34 90Z M116 91C130 62 213 83 265 120L574 359C647 418 570 415 519 384L164 140Q108 103 116 91Z"/>
+    <path id="up" d="M29 437C22 420 40 404 62 387L438 98C538 21 652 16 686 86C649 48 584 67 522 110C370 216 256 348 130 420C86 445 51 451 29 437Z"/>
+    <path id="channel" d="M36 436C134 444 365 175 514 93C583 53 647 51 676 82"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#back" transform="translate(-4 27)" fill="url(#edge)" stroke="#1e0d00" stroke-width="6"/>
+    <use href="#back" transform="translate(-4 20)" fill="url(#inset)" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M100 81C148 45 231 78 291 121L591 347Q674 424 582 418" stroke="#8bff02" stroke-width="14" filter="url(#glow)"/>
+    <path d="M100 81C148 45 231 78 291 121L591 347Q674 424 582 418" stroke="url(#lime)" stroke-width="6"/>
+    <use href="#back" fill="url(#gold)" stroke="url(#rim)" stroke-width="3"/>
+    <path d="M63 78C96 -1 212 19 296 84L605 323C758 448 595 482 502 415C608 469 691 429 607 355L287 111C196 44 113 29 63 78Z" fill="url(#face)" stroke="url(#rim)" stroke-width="1.8"/>
+    <path d="M47 61Q21 112 104 166L487 429Q570 487 644 449" stroke="url(#edge)" stroke-width="9"/>
+    <path d="M32 430C37 501 136 475 214 409L535 154Q649 56 682 115C669 147 618 193 552 197C642 205 728 119 677 67C639 33 579 41 491 97L65 403Z" fill="url(#edge)" stroke="url(#rim)" stroke-width="2"/>
+    <path d="M527 135Q691 15 674 117Q644 169 552 197C599 169 635 121 628 103C574 99 554 135 502 152Z" fill="url(#inset)"/>
+    <path d="M535 135Q692 19 677 120Q645 176 552 197" stroke="url(#gold)" stroke-width="5"/>
+    <use href="#up" transform="translate(3 22)" fill="#1e1200" stroke="url(#gold)" stroke-width="3"/>
+    <use href="#up" transform="translate(0 12)" fill="url(#edge)" stroke="url(#rim)" stroke-width="3"/>
+    <use href="#up" fill="url(#face)" stroke="url(#rim)" stroke-width="3"/>
+    <path d="M31 427C135 391 357 157 477 93Q605 16 679 75Q605 28 488 109C330 222 103 479 31 427Z" fill="url(#inset)" stroke="#ffda72" stroke-width="2.5"/>
+    <use href="#channel" stroke="#98f200" stroke-width="18" filter="url(#glow)"/>
+    <use href="#channel" stroke="url(#lime)" stroke-width="8"/>
+    <use href="#channel" stroke="#f7ffc4" stroke-width="2"/>
+    <path d="M33 416L450 97C541 28 632 27 672 65M82 38Q149 -10 275 65" stroke="url(#rim)" stroke-width="3.6"/>
+  </g>
+</svg>

@@ -283,7 +283,7 @@ function PixDisplay({
           onClick={() => window.location.reload()}
         >
           <RefreshCw className="h-4 w-4" />
-          {t("pix.generateNew")}
+          {t("status.refresh")}
         </Button>
       )}
 
@@ -456,7 +456,7 @@ export function AsyncPayment({
 }: AsyncPaymentProps) {
   return (
     <motion.div
-      className="rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden"
+      className="checkout-panel overflow-hidden"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}

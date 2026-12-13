@@ -25,6 +25,12 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 
 const translations: Record<Locale, Record<string, string>> = {
   pt: {
+    "status.refresh": "Atualizar estado",
+    "status.timeout": "Não foi possível confirmar o resultado a tempo. Atualize a página para consultar o estado.",
+    "status.declined": "O pagamento anterior não foi concluído. Verifique os dados e tente novamente.",
+    "block.payment.continue": "Continuar para pagamento",
+    "block.payment.empty": "Nenhum método disponível para esta sessão. Contacte a loja para outras opções.",
+    "block.order.expires": "Expira em",
     // Header
     "header.secure": "Checkout Seguro",
     "header.close": "Fechar",
@@ -174,6 +180,12 @@ const translations: Record<Locale, Record<string, string>> = {
     "session.expired": "Expirado",
   },
   en: {
+    "status.refresh": "Refresh status",
+    "status.timeout": "The result could not be confirmed in time. Refresh the page to check your payment status.",
+    "status.declined": "The previous payment was not completed. Check your details and try again.",
+    "block.payment.continue": "Continue to payment",
+    "block.payment.empty": "No payment method is available for this session. Contact the store for other options.",
+    "block.order.expires": "Expires in",
     // Header
     "header.secure": "Secure Checkout",
     "header.close": "Close",
@@ -323,6 +335,12 @@ const translations: Record<Locale, Record<string, string>> = {
     "session.expired": "Expired",
   },
   es: {
+    "status.refresh": "Actualizar estado",
+    "status.timeout": "No se pudo confirmar el resultado a tiempo. Actualiza la página para consultar el estado.",
+    "status.declined": "El pago anterior no se completó. Revisa tus datos e inténtalo de nuevo.",
+    "block.payment.continue": "Continuar al pago",
+    "block.payment.empty": "No hay métodos disponibles para esta sesión. Consulta con la tienda otras opciones.",
+    "block.order.expires": "Caduca en",
     // Header
     "header.secure": "Checkout Seguro",
     "header.close": "Cerrar",
@@ -472,6 +490,12 @@ const translations: Record<Locale, Record<string, string>> = {
     "session.expired": "Expirado",
   },
   fr: {
+    "status.refresh": "Actualiser le statut",
+    "status.timeout": "Le résultat n’a pas pu être confirmé à temps. Actualisez la page pour vérifier le statut.",
+    "status.declined": "Le paiement précédent n’a pas abouti. Vérifiez vos informations et réessayez.",
+    "block.payment.continue": "Continuer vers le paiement",
+    "block.payment.empty": "Aucun mode de paiement disponible pour cette session. Contactez le marchand pour connaître les autres options.",
+    "block.order.expires": "Expire dans",
     // Header
     "header.secure": "Paiement Sécurisé",
     "header.close": "Fermer",

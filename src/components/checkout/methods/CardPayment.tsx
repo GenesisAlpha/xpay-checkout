@@ -14,12 +14,11 @@ import {
   AlertTriangle,
   Loader2,
   LockKeyhole,
-  ShieldCheck,
   WalletCards,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StripeErrorBoundary } from "@/components/checkout/StripeErrorBoundary";
-import { CardBrandStrip, WalletBrandStrip } from "@/components/checkout/PaymentMethodLogos";
+import { merchantButtonStyle } from "@/lib/checkout-theme";
 import { useI18n } from "@/lib/i18n";
 
 function CheckoutForm({
@@ -122,12 +121,8 @@ function CheckoutForm({
 
       <Button
         type="submit"
-        className="h-12 w-full gap-2 rounded-lg text-sm font-semibold transition-opacity disabled:opacity-60"
-        style={
-          brandColor && brandColor !== "#111111"
-            ? { backgroundColor: brandColor, color: "#fff" }
-            : { backgroundColor: "#0f172a", color: "#fff" }
-        }
+        className="checkout-action h-12 w-full gap-2 rounded-lg text-sm disabled:opacity-60"
+        style={merchantButtonStyle(brandColor)}
         disabled={!stripe || !elements || isLoading}
       >
         {isLoading ? (
@@ -145,22 +140,7 @@ function CheckoutForm({
         )}
       </Button>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-1 text-[11px] text-slate-500 dark:text-zinc-400">
-        <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-          PCI-DSS Level 1 · 3D Secure
-        </span>
-      </div>
     </motion.form>
-  );
-}
-
-function BrandMark() {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <CardBrandStrip />
-      <WalletBrandStrip className="hidden sm:flex" />
-    </div>
   );
 }
 
@@ -222,9 +202,9 @@ export function CardPayment({
       appearance: {
         theme: isDark ? "night" : "stripe",
         variables: {
-          colorPrimary: brandColor && brandColor !== "#111111" ? brandColor : "#059669",
-          colorBackground: isDark ? "#09090b" : "#ffffff",
-          colorText: isDark ? "#fafafa" : "#0f172a",
+          colorPrimary: brandColor ?? (isDark ? "#A8F000" : "#417900"),
+          colorBackground: isDark ? "#111715" : "#ffffff",
+          colorText: isDark ? "#F7F8F2" : "#182218",
           colorTextSecondary: isDark ? "#a1a1aa" : "#64748b",
           colorDanger: "#dc2626",
           fontFamily: "var(--font-geist-sans), Inter, system-ui, sans-serif",
@@ -243,8 +223,8 @@ export function CardPayment({
             boxShadow: "none",
           },
           ".Input:focus": {
-            borderColor: brandColor && brandColor !== "#111111" ? brandColor : "#059669",
-            boxShadow: `0 0 0 1px ${brandColor && brandColor !== "#111111" ? brandColor : "#059669"}`,
+            borderColor: brandColor ?? (isDark ? "#A8F000" : "#417900"),
+            boxShadow: `0 0 0 1px ${brandColor ?? (isDark ? "#A8F000" : "#417900")}`,
           },
           ".Tab": {
             borderRadius: "8px",
@@ -252,8 +232,8 @@ export function CardPayment({
             boxShadow: "none",
           },
           ".Tab--selected": {
-            borderColor: brandColor && brandColor !== "#111111" ? brandColor : "#059669",
-            boxShadow: `0 0 0 1px ${brandColor && brandColor !== "#111111" ? brandColor : "#059669"}`,
+            borderColor: brandColor ?? (isDark ? "#A8F000" : "#417900"),
+            boxShadow: `0 0 0 1px ${brandColor ?? (isDark ? "#A8F000" : "#417900")}`,
           },
         },
       },
@@ -265,22 +245,21 @@ export function CardPayment({
 
   return (
     <motion.section
-      className="relative overflow-hidden rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+      className="checkout-panel relative overflow-hidden"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
     >
-      <div className="border-b border-slate-100 dark:border-zinc-800 px-5 py-4 sm:px-6">
+      <div className="border-b border-[var(--checkout-line)] px-5 py-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
-              {t("method.card")} & Wallets
+              {t("method.card")}
             </h3>
             <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
               {t("card.encrypted")}
             </p>
           </div>
-          <BrandMark />
         </div>
       </div>
 

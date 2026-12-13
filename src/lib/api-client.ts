@@ -9,6 +9,8 @@ import type {
   MultibancoCheckoutData,
   NormalisedInitiateResult,
 } from "@/types/checkout";
+import { canRenderCheckoutMethod } from "@/types/checkout";
+import { normalizeMerchantColor } from "@/lib/checkout-theme";
 
 const DEFAULT_API_BASE =
   process.env.NODE_ENV === "production"
@@ -168,7 +170,8 @@ function normalizeSession(
   const description = optionalString(raw.description) ?? optionalString(metadata.description);
   const storeId = optionalString(raw.storeId);
   const logoUrl = optionalString(raw.logoUrl);
-  const primaryColor = optionalString(raw.primaryColor);
+  const primaryColor = normalizeMerchantColor(optionalString(raw.primaryColor));
+  const theme = (optionalString(raw.theme) ?? optionalString(metadata.theme))?.toLowerCase();
   const returnUrl = optionalWebUrl(raw.returnUrl) ?? optionalWebUrl(metadata.returnUrl);
   const expiresAt = optionalString(raw.expiresAt) ?? optionalString(metadata.expiresAt);
   const autoReturnSeconds =
@@ -186,6 +189,7 @@ function normalizeSession(
   if (storeId) session.storeId = storeId;
   if (logoUrl) session.logoUrl = logoUrl;
   if (primaryColor) session.primaryColor = primaryColor;
+  if (theme === "light" || theme === "dark") session.theme = theme;
   if (returnUrl) session.returnUrl = returnUrl;
   if (expiresAt) session.expiresAt = expiresAt;
   if (autoReturnSeconds !== undefined) session.autoReturnSeconds = autoReturnSeconds;
@@ -195,8 +199,7 @@ function normalizeSession(
   // Recover active Multibanco voucher if session is reloaded while awaiting payment
   const recoveredMultibanco =
     extractMultibancoDetails(raw, amount, currency) ??
-    extractMultibancoDetails(raw.providerAction, amount, currency) ??
-    extractMultibancoDetails(rawMetadata, amount, currency);
+    extractMultibancoDetails(raw.providerAction, amount, currency);
   if (recoveredMultibanco) {
     session.activeAction = recoveredMultibanco;
   }
@@ -208,7 +211,8 @@ function normalizeSession(
         (method: unknown): method is Record<string, unknown> =>
           Boolean(method) &&
           typeof method === "object" &&
-          "code" in (method as Record<string, unknown>) &&
+          typeof (method as Record<string, unknown>).code === "string" &&
+          canRenderCheckoutMethod((method as { code: string }).code) &&
           isMethodOperational(method as Record<string, unknown>)
       )
       .map((item) => ({
